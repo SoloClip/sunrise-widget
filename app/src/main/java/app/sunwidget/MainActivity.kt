@@ -402,8 +402,12 @@ class MainActivity : Activity() {
     private fun render() {
         val location = store.load()
         val zone = ZoneId.systemDefault()
-        val state = SunState.compute(Instant.now(), zone, location.latitude, location.longitude, timelineStore.load())
-        val percent = Formats.percent(state)
+        val now = Instant.now()
+        val timeline = timelineStore.load()
+        // 太陽本身的狀態（日出→日落）決定標題、倒數與背景；自訂時間軸只影響進度條
+        val state = SunState.compute(now, zone, location.latitude, location.longitude)
+        val bar = if (timeline.isDefault) state else SunState.compute(now, zone, location.latitude, location.longitude, timeline)
+        val percent = Formats.percent(bar)
         val phaseName = Formats.phaseName(this, state)
 
         placeText.text = placeName(location)
@@ -418,16 +422,16 @@ class MainActivity : Activity() {
             )
         }
 
-        sunBar.setVisual(SunBarRenderer.Visual.from(state))
+        sunBar.setVisual(SunBarRenderer.Visual.from(bar))
         sunBar.contentDescription = getString(R.string.bar_content_description, phaseName, percent)
         barPercent.text = getString(R.string.percent_format, percent)
-        if (state.isPolar) {
+        if (bar.isPolar) {
             barStart.text = getString(R.string.bar_polar_start)
             barEnd.text = getString(R.string.bar_polar_end)
         } else {
-            val (startLabel, endLabel) = Formats.barEndLabels(this, state)
-            barStart.text = getString(R.string.bar_label, startLabel, Formats.time(this, state.phaseStart, zone))
-            barEnd.text = getString(R.string.bar_label, endLabel, Formats.time(this, state.phaseEnd, zone))
+            val (startLabel, endLabel) = Formats.barEndLabels(this, bar)
+            barStart.text = getString(R.string.bar_label, startLabel, Formats.time(this, bar.phaseStart, zone))
+            barEnd.text = getString(R.string.bar_label, endLabel, Formats.time(this, bar.phaseEnd, zone))
         }
 
         val today = state.today

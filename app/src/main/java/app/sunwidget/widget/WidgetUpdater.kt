@@ -67,17 +67,21 @@ object WidgetUpdater {
         val manager = AppWidgetManager.getInstance(context)
         val location = LocationStore(context).load()
         val timeline = TimelineStore(context).load()
-        val state = SunState.compute(
-            Instant.now(), ZoneId.systemDefault(), location.latitude, location.longitude, timeline,
-        )
+        val now = Instant.now()
+        val zone = ZoneId.systemDefault()
+        // 太陽本身的狀態（日出→日落）決定標題、倒數、圖示與背景；
+        // 自訂時間軸只影響進度條與百分比
+        val sun = SunState.compute(now, zone, location.latitude, location.longitude)
+        val bar = if (timeline.isDefault) sun else SunState.compute(now, zone, location.latitude, location.longitude, timeline)
+        val states = Pair(sun, bar)
         for (id in ids) {
-            val views = buildViews(context, manager.getAppWidgetOptions(id), state, location)
+            val views = buildViews(context, manager.getAppWidgetOptions(id), states, location)
             manager.updateAppWidget(id, views)
         }
-        scheduleRefresh(context, state)
+        scheduleRefresh(context, minOf(sun.phaseEnd, bar.phaseEnd))
     }
 
-    private fun buildViews(context: Context, options: Bundle?, state: SunState, location: SavedLocation): RemoteViews {
+    private fun buildViews(context: Context, options: Bundle?, state: Pair<SunState, SunState>, location: SavedLocation): RemoteViews {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val sizes = reportedSizes(options)
             if (sizes.isNotEmpty()) {
@@ -117,11 +121,12 @@ object WidgetUpdater {
 
     private fun viewsForSize(
         context: Context,
-        state: SunState,
+        states: Pair<SunState, SunState>,
         location: SavedLocation,
         widthDp: Float,
         heightDp: Float,
     ): RemoteViews {
+        val (state, bar) = states
         val large = heightDp >= LARGE_LAYOUT_MIN_HEIGHT_DP
         val res = context.resources
         val views = RemoteViews(context.packageName, if (large) R.layout.widget_sun_large else R.layout.widget_sun)
@@ -141,9 +146,9 @@ object WidgetUpdater {
         val barHeightPx = res.getDimensionPixelSize(
             if (large) R.dimen.widget_bar_height_large else R.dimen.widget_bar_height,
         )
-        val bitmap = SunBarRenderer(density).renderBitmap(barWidthPx, barHeightPx, SunBarRenderer.Visual.from(state))
+        val bitmap = SunBarRenderer(density).renderBitmap(barWidthPx, barHeightPx, SunBarRenderer.Visual.from(bar))
         views.setImageViewBitmap(R.id.bar, bitmap)
-        val percent = Formats.percent(state)
+        val percent = Formats.percent(bar)
         val phaseName = Formats.phaseName(context, state)
         views.setContentDescription(R.id.bar, context.getString(R.string.bar_content_description, phaseName, percent))
 
@@ -153,19 +158,11 @@ object WidgetUpdater {
         val endTime = Formats.time(context, if (state.isPolar) state.today.sunset else state.phaseEnd, zone)
         views.setImageViewResource(R.id.start_icon, if (startIsSunrise) R.drawable.ic_sunrise else R.drawable.ic_sunset)
         views.setImageViewResource(R.id.end_icon, if (startIsSunrise) R.drawable.ic_sunset else R.drawable.ic_sunrise)
-        // 固定時刻的端點不是日出日落，不顯示日出／日落圖示
-        val leftEdge = if (startIsSunrise) state.timeline.start else state.timeline.end
-        val rightEdge = if (startIsSunrise) state.timeline.end else state.timeline.start
-        val showLeftIcon = state.isPolar || leftEdge.isSunBased
-        val showRightIcon = state.isPolar || rightEdge.isSunBased
-        views.setViewVisibility(R.id.start_icon, if (showLeftIcon) View.VISIBLE else View.GONE)
-        views.setViewVisibility(R.id.end_icon, if (showRightIcon) View.VISIBLE else View.GONE)
         if (large) {
-            val (startLabel, endLabel) = if (state.isPolar) {
-                context.getString(R.string.label_sunrise) to context.getString(R.string.label_sunset)
-            } else {
-                Formats.barEndLabels(context, state)
-            }
+            val sunrise = context.getString(R.string.label_sunrise)
+            val sunset = context.getString(R.string.label_sunset)
+            val startLabel = if (startIsSunrise) sunrise else sunset
+            val endLabel = if (startIsSunrise) sunset else sunrise
             views.setTextViewText(R.id.start_time, "$startLabel $startTime")
             views.setTextViewText(R.id.end_time, "$endLabel $endTime")
             views.setTextViewText(R.id.phase_title, phaseName)
@@ -216,12 +213,12 @@ object WidgetUpdater {
         return PendingIntent.getBroadcast(context, REQUEST_REFRESH, intent, PendingIntent.FLAG_IMMUTABLE or flags)
     }
 
-    private fun scheduleRefresh(context: Context, state: SunState) {
+    private fun scheduleRefresh(context: Context, nextEvent: Instant) {
         val alarmManager = context.getSystemService(AlarmManager::class.java) ?: return
         val now = System.currentTimeMillis()
         var next = now + REFRESH_INTERVAL_MS
         // 日出／日落（或極晝極夜的午夜）比下一次例行更新早，就提前到那一刻（多留 1 秒緩衝）
-        val phaseEnd = state.phaseEnd.toEpochMilli() + 1000L
+        val phaseEnd = nextEvent.toEpochMilli() + 1000L
         if (phaseEnd in (now + 1)..<next) next = phaseEnd
         val pendingIntent = refreshIntent(context, PendingIntent.FLAG_UPDATE_CURRENT) ?: return
         // 非精準、非喚醒鬧鐘：不需要 SCHEDULE_EXACT_ALARM 權限，也不會在螢幕關閉時叫醒手機

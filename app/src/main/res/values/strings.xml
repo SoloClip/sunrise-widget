@@ -27,7 +27,7 @@
     <string name="anchor_fixed_option">固定時刻</string>
 
     <string name="section_timeline">時間軸頭尾</string>
-    <string name="timeline_hint">設定進度條從何時開始、到何時結束；結束後會從結束走到下一次開始。可直接點下方預設，或把開始／結束選成「固定時刻」自訂時間（例如 00:00 → 23:59）。偏移以分鐘計，可為負數（−30 代表提前 30 分鐘）。不論怎麼設定，太陽下山後標記都會顯示月亮。</string>
+    <string name="timeline_hint">設定進度條從何時開始、到何時結束；結束後會從結束走到下一次開始。可直接點下方預設，或把開始／結束選成「固定時刻」自訂時間（例如 00:00 → 23:59）。偏移以分鐘計，可為負數（−30 代表提前 30 分鐘）。這裡只改變進度條的頭尾；標題、倒數、日出日落時間與日夜樣式仍依實際太陽顯示。</string>
     <string name="timeline_start">開始</string>
     <string name="timeline_end">結束</string>
     <string name="hint_offset">偏移（分鐘）</string>
@@ -35,8 +35,6 @@
     <string name="button_timeline_reset">日出 → 日落</string>
     <string name="button_timeline_full_day">全天 00:00 → 23:59</string>
     <string name="toast_timeline_full_day">已設為全天 00:00 → 23:59</string>
-    <string name="phase_window_in">時段內</string>
-    <string name="phase_window_out">時段外</string>
     <string name="toast_timeline_applied">已套用時間軸設定</string>
     <string name="toast_timeline_reset">已恢復為日出→日落</string>
     <string name="toast_invalid_offset">偏移需為 −720～720 之間的整數分鐘</string>
