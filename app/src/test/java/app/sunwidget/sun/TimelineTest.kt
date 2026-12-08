@@ -1,5 +1,6 @@
 package app.sunwidget.sun
 
+import app.sunwidget.ui.SunBarRenderer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -101,6 +102,27 @@ class TimelineTest {
         val gap = SunState.compute(at(23, 59).plusSeconds(30), taipei, lat, lon, timeline)
         assertEquals(SunPhase.NIGHT, gap.phase)
         assertEquals(at(0, day = 22), gap.phaseEnd)
+    }
+
+    @Test
+    fun fullDayBarMarksSunriseAndSunset() {
+        val timeline = TimelineSettings(
+            start = TimelineEdge(TimelineAnchor.FIXED, fixedMinuteOfDay = 0),
+            end = TimelineEdge(TimelineAnchor.FIXED, fixedMinuteOfDay = 23 * 60 + 59),
+        )
+        val state = SunState.compute(at(12), taipei, lat, lon, timeline)
+        val visual = SunBarRenderer.Visual.from(state)
+        val ticks = visual.eventTicks!!
+        val span = (23 * 60 + 59) * 60_000.0
+        val rise = Duration.between(at(0), today.sunrise).toMillis() / span
+        val set = Duration.between(at(0), today.sunset).toMillis() / span
+        assertEquals(2, ticks.size)
+        assertEquals(rise, ticks[0].toDouble(), 1e-4)
+        assertEquals(set, ticks[1].toDouble(), 1e-4)
+
+        // 預設時間軸（日出→日落）不畫日出日落刻度，維持原本的中線
+        val default = SunBarRenderer.Visual.from(SunState.compute(at(12), taipei, lat, lon))
+        assertEquals(null, default.eventTicks)
     }
 
     @Test

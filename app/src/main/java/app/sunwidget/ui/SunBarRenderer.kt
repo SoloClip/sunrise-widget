@@ -21,10 +21,15 @@ class SunBarRenderer(private val density: Float) {
         val progress: Float,
         /** 漸層配色：true = 白晝（橘→金→珊瑚），false = 夜晚（藍紫）。 */
         val daylight: Boolean,
-        /** 太陽正中／下中天在進度條上的位置（0~1），null 則不畫刻度。 */
+        /** 太陽正中／下中天在進度條上的位置（0~1）：決定漸層中段，沒有 [eventTicks] 時也畫成中線。 */
         val tickFraction: Float?,
         /** 標記：true = 太陽，false = 月亮（依太陽實際位置）。 */
         val sunUp: Boolean = daylight,
+        /**
+         * 自訂時間軸時，日出、日落落在進度條上的位置（0~1）。
+         * 不為 null 時改畫這些刻度、不畫中線。
+         */
+        val eventTicks: List<Float>? = null,
     ) {
         companion object {
             fun from(state: SunState) = Visual(
@@ -32,7 +37,21 @@ class SunBarRenderer(private val density: Float) {
                 daylight = state.isDaylight,
                 tickFraction = state.markerFraction?.toFloat(),
                 sunUp = state.isSunUp,
+                eventTicks = if (state.timeline.isDefault) null else sunEventFractions(state),
             )
+
+            /** 進度條範圍內的日出、日落時刻，換算成 0~1 的位置。 */
+            fun sunEventFractions(state: SunState): List<Float> {
+                val start = state.phaseStart.toEpochMilli()
+                val total = (state.phaseEnd.toEpochMilli() - start).toDouble()
+                if (total <= 0.0) return emptyList()
+                return listOf(state.yesterday, state.today, state.tomorrow)
+                    .flatMap { listOfNotNull(it.sunrise, it.sunset) }
+                    .map { ((it.toEpochMilli() - start) / total).toFloat() }
+                    .filter { it > EDGE_MARGIN && it < 1f - EDGE_MARGIN }
+                    .distinct()
+                    .sorted()
+            }
         }
     }
 
@@ -40,6 +59,10 @@ class SunBarRenderer(private val density: Float) {
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = 0x8CFFFFFF.toInt()
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val eventTickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = 0xE6FFFFFF.toInt()
         strokeCap = Paint.Cap.ROUND
     }
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -83,12 +106,22 @@ class SunBarRenderer(private val density: Float) {
         canvas.drawRect(track.left, track.top, markerX, track.bottom, fillPaint)
         canvas.restore()
 
-        // 太陽正中（或午夜）刻度
-        visual.tickFraction?.let { f ->
-            if (f in 0f..1f) {
+        val ticks = visual.eventTicks
+        if (ticks != null) {
+            // 自訂時間軸：標出日出、日落的位置（比中線長、略超出軌道，容易辨認）
+            eventTickPaint.strokeWidth = 2f * density
+            for (f in ticks) {
                 val x = startX + (endX - startX) * f
-                tickPaint.strokeWidth = 1.5f * density
-                canvas.drawLine(x, track.top + trackH * 0.2f, x, track.bottom - trackH * 0.2f, tickPaint)
+                canvas.drawLine(x, track.top - trackH * 0.25f, x, track.bottom + trackH * 0.25f, eventTickPaint)
+            }
+        } else {
+            // 預設時間軸：太陽正中（或午夜）刻度
+            visual.tickFraction?.let { f ->
+                if (f in 0f..1f) {
+                    val x = startX + (endX - startX) * f
+                    tickPaint.strokeWidth = 1.5f * density
+                    canvas.drawLine(x, track.top + trackH * 0.2f, x, track.bottom - trackH * 0.2f, tickPaint)
+                }
             }
         }
 
@@ -143,6 +176,8 @@ class SunBarRenderer(private val density: Float) {
 
     companion object {
         private const val MAX_BITMAP_WIDTH = 2000
+        /** 太貼近兩端的日出日落不畫，避免和進度條頭尾重疊。 */
+        private const val EDGE_MARGIN = 0.005f
 
         private val DAY_COLORS = intArrayOf(
             0xFFFF9A5A.toInt(), // 清晨

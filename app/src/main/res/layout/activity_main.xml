@@ -242,13 +242,15 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
+                android:baselineAligned="false"
                 android:orientation="horizontal">
 
                 <Button
                     android:id="@+id/btn_timeline_reset"
                     style="@style/PillButton"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
                     android:layout_weight="1"
                     android:text="@string/button_timeline_reset" />
 
@@ -256,7 +258,8 @@
                     android:id="@+id/btn_timeline_full_day"
                     style="@style/PillButton"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
                     android:layout_marginStart="12dp"
                     android:layout_weight="1"
                     android:text="@string/button_timeline_full_day" />
