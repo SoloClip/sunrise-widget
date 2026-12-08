@@ -37,7 +37,14 @@ data class SunState(
     /** 計算時使用的時間軸設定。 */
     val timeline: TimelineSettings = TimelineSettings.DEFAULT,
 ) {
+    /** 時間軸目前在「開始→結束」區段內（預設即白晝）。決定進度條的漸層色。 */
     val isDaylight: Boolean get() = phase == SunPhase.DAY || phase == SunPhase.POLAR_DAY
+
+    /**
+     * 太陽實際在地平線上。決定標記是太陽還是月亮、以及背景是白天還是夜晚，
+     * 與時間軸設定無關（例如設成 00:00→23:59 時，晚上仍顯示月亮）。
+     */
+    val isSunUp: Boolean get() = elevation > SunCalculator.SUNRISE_ELEVATION
     val isPolar: Boolean get() = phase == SunPhase.POLAR_DAY || phase == SunPhase.POLAR_NIGHT
 
     /** 距離本階段結束還有多久（不會是負值）。 */

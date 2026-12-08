@@ -66,6 +66,20 @@ object Formats {
     /** 進度百分比，無條件捨去，只有真的走完才會顯示 100%。 */
     fun percent(state: SunState): Int = floor(state.progress * 100).toInt().coerceIn(0, 100)
 
+    /**
+     * 階段名稱。時間軸兩端都跟著太陽（日出日落、曙暮光，含偏移）時叫「白晝／夜晚」；
+     * 有任一端是固定時刻（例如 00:00→23:59）就改用中性的「時段內／時段外」。
+     */
+    fun phaseName(context: Context, state: SunState): String {
+        val sunBased = state.timeline.start.isSunBased && state.timeline.end.isSunBased
+        if (!sunBased && !state.isPolar) {
+            return context.getString(
+                if (state.phase == SunPhase.DAY) R.string.phase_window_in else R.string.phase_window_out,
+            )
+        }
+        return phaseName(context, state.phase)
+    }
+
     fun phaseName(context: Context, phase: SunPhase): String = context.getString(
         when (phase) {
             SunPhase.DAY -> R.string.phase_day

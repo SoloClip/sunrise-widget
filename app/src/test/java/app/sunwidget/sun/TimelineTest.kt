@@ -80,6 +80,30 @@ class TimelineTest {
     }
 
     @Test
+    fun fullDayMidnightTo2359() {
+        val timeline = TimelineSettings(
+            start = TimelineEdge(TimelineAnchor.FIXED, fixedMinuteOfDay = 0),
+            end = TimelineEdge(TimelineAnchor.FIXED, fixedMinuteOfDay = 23 * 60 + 59),
+        )
+        val noon = SunState.compute(at(12), taipei, lat, lon, timeline)
+        assertEquals(SunPhase.DAY, noon.phase)
+        assertEquals(at(0), noon.phaseStart)
+        assertEquals(at(23, 59), noon.phaseEnd)
+        assertEquals(12.0 * 60 / (23 * 60 + 59), noon.progress, 1e-9)
+        assertTrue(noon.isSunUp)
+
+        // 晚上 22:00 仍在時段內，但太陽已下山 → 應顯示月亮
+        val evening = SunState.compute(at(22), taipei, lat, lon, timeline)
+        assertEquals(SunPhase.DAY, evening.phase)
+        assertTrue(!evening.isSunUp)
+
+        // 23:59:30 是 23:59 → 00:00 之間的短暫空檔
+        val gap = SunState.compute(at(23, 59).plusSeconds(30), taipei, lat, lon, timeline)
+        assertEquals(SunPhase.NIGHT, gap.phase)
+        assertEquals(at(0, day = 22), gap.phaseEnd)
+    }
+
+    @Test
     fun mixedFixedStartAndSunsetEnd() {
         val timeline = TimelineSettings(
             start = TimelineEdge(TimelineAnchor.FIXED, fixedMinuteOfDay = 7 * 60),

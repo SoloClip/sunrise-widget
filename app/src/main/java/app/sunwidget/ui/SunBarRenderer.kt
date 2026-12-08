@@ -19,15 +19,19 @@ class SunBarRenderer(private val density: Float) {
     /** 繪圖需要的最少資訊。 */
     data class Visual(
         val progress: Float,
+        /** 漸層配色：true = 白晝（橘→金→珊瑚），false = 夜晚（藍紫）。 */
         val daylight: Boolean,
         /** 太陽正中／下中天在進度條上的位置（0~1），null 則不畫刻度。 */
         val tickFraction: Float?,
+        /** 標記：true = 太陽，false = 月亮（依太陽實際位置）。 */
+        val sunUp: Boolean = daylight,
     ) {
         companion object {
             fun from(state: SunState) = Visual(
                 progress = state.progress.toFloat().coerceIn(0f, 1f),
                 daylight = state.isDaylight,
                 tickFraction = state.markerFraction?.toFloat(),
+                sunUp = state.isSunUp,
             )
         }
     }
@@ -88,7 +92,7 @@ class SunBarRenderer(private val density: Float) {
             }
         }
 
-        if (visual.daylight) drawSun(canvas, markerX, cy, markerR, glowR) else drawMoon(canvas, markerX, cy, markerR, glowR)
+        if (visual.sunUp) drawSun(canvas, markerX, cy, markerR, glowR) else drawMoon(canvas, markerX, cy, markerR, glowR)
     }
 
     private fun drawSun(canvas: Canvas, x: Float, y: Float, r: Float, glowR: Float) {

@@ -1,17 +1,21 @@
-# 每次 push 到 main/master：跑單元測試 → 打包 APK → 建立 GitHub Release 並附上 APK。
+# 推送 tag（例如 v1.0.2）→ 跑單元測試、打包 APK、建立同名 GitHub Release 並附上 APK。
+# 推送到 main/master → 只跑測試並打包，APK 放在 Actions 的 Artifacts（不發布 Release）。
+#
+# 版本號取自 tag：v1.0.2 → versionName 1.0.2、versionCode 10002（主*10000 + 次*100 + 修訂）。
 #
 # 需要在 GitHub 專案的 Settings → Secrets and variables → Actions 設定：
 #   KEYSTORE_BASE64    release 金鑰檔（.jks）的 base64 內容
 #   KEYSTORE_PASSWORD  金鑰庫密碼
 #   KEY_ALIAS          金鑰別名
 #   KEY_PASSWORD       金鑰密碼
-# 沒設定時會改發布 debug 簽署的 APK（每次建置的簽章都不同，手機上無法直接覆蓋更新）。
+# 沒設定時會改用 debug 簽署（每次建置的簽章都不同，手機上無法直接覆蓋更新）。
 
 name: Build & Release APK
 
 on:
   push:
     branches: [main, master]
+    tags: ["v*"]
     paths-ignore:
       - "**.md"
   workflow_dispatch:
@@ -20,15 +24,12 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
-    env:
-      VERSION_CODE: ${{ github.run_number }}
-      VERSION_NAME: 1.0.${{ github.run_number }}
 
     steps:
       - name: Checkout
@@ -44,6 +45,23 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
+      - name: Determine version
+        run: |
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            NAME="${GITHUB_REF_NAME#v}"
+            if ! [[ "$NAME" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              echo "::error::tag 需為 vX.Y.Z 格式（例如 v1.0.2），目前是 $GITHUB_REF_NAME"
+              exit 1
+            fi
+            CODE=$(( BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3] ))
+          else
+            NAME="0.0.${GITHUB_RUN_NUMBER}-dev"
+            CODE="${GITHUB_RUN_NUMBER}"
+          fi
+          echo "VERSION_NAME=$NAME" >> "$GITHUB_ENV"
+          echo "VERSION_CODE=$CODE" >> "$GITHUB_ENV"
+          echo "版本：$NAME（versionCode $CODE）"
+
       - name: Prepare signing keystore
         id: signing
         env:
@@ -54,7 +72,7 @@ jobs:
             echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
-            echo "::warning::未設定 KEYSTORE_BASE64，將發布 debug 簽署的 APK（無法覆蓋更新先前安裝的版本）"
+            echo "::warning::未設定 KEYSTORE_BASE64，將使用 debug 簽署的 APK（無法覆蓋更新先前安裝的版本）"
             echo "signed=false" >> "$GITHUB_OUTPUT"
           fi
 
@@ -87,26 +105,23 @@ jobs:
           path: dist/*.apk
 
       - name: Create GitHub Release
+        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
           SIGNED: ${{ steps.signing.outputs.signed }}
         run: |
-          TAG="v${VERSION_NAME}"
+          TAG="$GITHUB_REF_NAME"
           {
-            echo "## 日出日落進度小工具 ${TAG}"
-            echo
             echo "下載下方的 APK，在 Android 手機上直接安裝即可。"
             if [ "$SIGNED" != "true" ]; then
               echo
               echo "> ⚠️ 這個版本使用 debug 簽署，若手機上已裝過舊版，需先解除安裝再安裝。"
             fi
-            echo
-            echo "### 變更"
-            git log -1 --pretty=format:'- %s (%h)'
           } > release-notes.md
-          # 重新執行同一次建置時，先移除同名的舊 release
-          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          # 重新執行同一個 tag 的建置時，先移除舊的 release（保留 tag 本身）
+          gh release delete "$TAG" --yes 2>/dev/null || true
           gh release create "$TAG" dist/*.apk \
+            --verify-tag \
             --title "日出日落 ${TAG}" \
             --notes-file release-notes.md \
-            --target "$GITHUB_SHA"
+            --generate-notes

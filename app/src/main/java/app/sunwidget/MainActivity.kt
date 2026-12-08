@@ -162,6 +162,11 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.btn_start_time).setOnClickListener { chooseFixedTime(isStart = true) }
         findViewById<Button>(R.id.btn_end_time).setOnClickListener { chooseFixedTime(isStart = false) }
         findViewById<Button>(R.id.btn_timeline_apply).setOnClickListener { applyTimeline() }
+        findViewById<Button>(R.id.btn_timeline_full_day).setOnClickListener {
+            draftTimeline = FULL_DAY_TIMELINE
+            fillOffsetInputs(draftTimeline)
+            saveTimeline(draftTimeline, R.string.toast_timeline_full_day)
+        }
         findViewById<Button>(R.id.btn_timeline_reset).setOnClickListener {
             draftTimeline = TimelineSettings.DEFAULT
             fillOffsetInputs(draftTimeline)
@@ -399,7 +404,7 @@ class MainActivity : Activity() {
         val zone = ZoneId.systemDefault()
         val state = SunState.compute(Instant.now(), zone, location.latitude, location.longitude, timelineStore.load())
         val percent = Formats.percent(state)
-        val phaseName = Formats.phaseName(this, state.phase)
+        val phaseName = Formats.phaseName(this, state)
 
         placeText.text = placeName(location)
         phaseTitle.text = phaseName
@@ -446,11 +451,11 @@ class MainActivity : Activity() {
         )
         locationDetail.text = getString(R.string.location_detail, placeName(location), coords, modeText)
 
-        if (lastDaylight != state.isDaylight) {
-            lastDaylight = state.isDaylight
+        if (lastDaylight != state.isSunUp) {
+            lastDaylight = state.isSunUp
             scrollRoot.background = GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                if (state.isDaylight) DAY_BACKGROUND else NIGHT_BACKGROUND,
+                if (state.isSunUp) DAY_BACKGROUND else NIGHT_BACKGROUND,
             )
         }
     }
@@ -523,6 +528,11 @@ class MainActivity : Activity() {
 
     companion object {
         private const val REQUEST_LOCATION_PERMISSION = 1
+        /** 一鍵預設：一整天 00:00 → 23:59。 */
+        private val FULL_DAY_TIMELINE = TimelineSettings(
+            start = TimelineEdge(TimelineAnchor.FIXED, fixedMinuteOfDay = 0),
+            end = TimelineEdge(TimelineAnchor.FIXED, fixedMinuteOfDay = 23 * 60 + 59),
+        )
         private const val STATE_START_ANCHOR = "start_anchor"
         private const val STATE_START_FIXED = "start_fixed"
         private const val STATE_END_ANCHOR = "end_anchor"

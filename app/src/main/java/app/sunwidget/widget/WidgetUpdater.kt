@@ -127,11 +127,11 @@ object WidgetUpdater {
         val views = RemoteViews(context.packageName, if (large) R.layout.widget_sun_large else R.layout.widget_sun)
         val zone = ZoneId.systemDefault()
 
-        // 背景：白天藍天、夜晚深藍
+        // 背景：依太陽實際位置，白天藍天、夜晚深藍
         views.setInt(
             R.id.widget_root,
             "setBackgroundResource",
-            if (state.isDaylight) R.drawable.widget_bg_day else R.drawable.widget_bg_night,
+            if (state.isSunUp) R.drawable.widget_bg_day else R.drawable.widget_bg_night,
         )
 
         // 進度條 Bitmap：寬度 = 小工具寬度 − 左右內距
@@ -144,7 +144,7 @@ object WidgetUpdater {
         val bitmap = SunBarRenderer(density).renderBitmap(barWidthPx, barHeightPx, SunBarRenderer.Visual.from(state))
         views.setImageViewBitmap(R.id.bar, bitmap)
         val percent = Formats.percent(state)
-        val phaseName = Formats.phaseName(context, state.phase)
+        val phaseName = Formats.phaseName(context, state)
         views.setContentDescription(R.id.bar, context.getString(R.string.bar_content_description, phaseName, percent))
 
         // 起訖時間：白晝是 日出→日落；夜晚是 日落→日出
@@ -153,6 +153,13 @@ object WidgetUpdater {
         val endTime = Formats.time(context, if (state.isPolar) state.today.sunset else state.phaseEnd, zone)
         views.setImageViewResource(R.id.start_icon, if (startIsSunrise) R.drawable.ic_sunrise else R.drawable.ic_sunset)
         views.setImageViewResource(R.id.end_icon, if (startIsSunrise) R.drawable.ic_sunset else R.drawable.ic_sunrise)
+        // 固定時刻的端點不是日出日落，不顯示日出／日落圖示
+        val leftEdge = if (startIsSunrise) state.timeline.start else state.timeline.end
+        val rightEdge = if (startIsSunrise) state.timeline.end else state.timeline.start
+        val showLeftIcon = state.isPolar || leftEdge.isSunBased
+        val showRightIcon = state.isPolar || rightEdge.isSunBased
+        views.setViewVisibility(R.id.start_icon, if (showLeftIcon) View.VISIBLE else View.GONE)
+        views.setViewVisibility(R.id.end_icon, if (showRightIcon) View.VISIBLE else View.GONE)
         if (large) {
             val (startLabel, endLabel) = if (state.isPolar) {
                 context.getString(R.string.label_sunrise) to context.getString(R.string.label_sunset)

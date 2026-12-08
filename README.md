@@ -11,7 +11,7 @@ Android 主畫面小工具：用一條進度條顯示「白晝（日出 → 日�
   - 進度條約每 5 分鐘重畫，並在日出、日落那一刻切換
   - 極圈地區支援極晝／極夜
 - **App 畫面**：大型進度條、今天的日出／日落／太陽正中／日長（與昨天比較）／民用曙暮光／太陽高度角／明天日出，以及位置設定
-- **可調整時間軸頭尾**：開始／結束可各自選日出日落、民用／航海／天文曙暮光或固定時刻，並加減偏移分鐘（例如「日出前 30 分 → 日落後 30 分」、「06:00 → 18:00」）。夜晚進度條會從結束走到下一次開始，標記換成月亮。
+- **可調整時間軸頭尾**：開始／結束可各自選日出日落、民用／航海／天文曙暮光或固定時刻，並加減偏移分鐘（例如「日出前 30 分 → 日落後 30 分」、「06:00 → 18:00」），也有一鍵「全天 00:00 → 23:59」。不論怎麼設定，太陽下山後標記都會換成月亮、背景變成夜色。
 - 完全離線計算（NOAA 太陽位置演算法），不需要網路，也不依賴 Google Play 服務
 
 ## 安裝到手機
@@ -40,7 +40,10 @@ Android 主畫面小工具：用一條進度條顯示「白晝（日出 → 日�
 
 ## 自動打包與發布（GitHub Actions）
 
-`.github/workflows/release.yml`：每次 push 到 `main`／`master`，會跑單元測試、打包 APK，並建立 GitHub Release（版本號 `v1.0.<建置編號>`），APK 附在 Release 裡。
+`.github/workflows/release.yml`：
+
+- **推送 tag**（例如 `git tag v1.0.2 && git push Sunrise v1.0.2`）→ 跑單元測試、打包 APK，建立同名 GitHub Release 並附上 APK。版本號取自 tag（`v1.0.2` → versionName `1.0.2`、versionCode `10002`）。
+- **推送到 `main`／`master`** → 只跑測試並打包，APK 放在該次 Actions 執行的 Artifacts，不發布 Release。
 
 第一次使用前，在 GitHub 專案的 **Settings → Secrets and variables → Actions** 新增四個 secret：
 

@@ -253,15 +253,23 @@
                     android:text="@string/button_timeline_reset" />
 
                 <Button
-                    android:id="@+id/btn_timeline_apply"
+                    android:id="@+id/btn_timeline_full_day"
                     style="@style/PillButton"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="12dp"
                     android:layout_weight="1"
-                    android:text="@string/button_timeline_apply"
-                    android:textStyle="bold" />
+                    android:text="@string/button_timeline_full_day" />
             </LinearLayout>
+
+            <Button
+                android:id="@+id/btn_timeline_apply"
+                style="@style/PillButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/button_timeline_apply"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <!-- 位置設定 -->
