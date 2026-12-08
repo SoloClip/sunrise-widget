@@ -120,9 +120,27 @@ class TimelineTest {
         assertEquals(rise, ticks[0].toDouble(), 1e-4)
         assertEquals(set, ticks[1].toDouble(), 1e-4)
 
-        // 預設時間軸（日出→日落）不畫日出日落刻度，維持原本的中線
+        // 填滿配色：00:00~日出 夜晚、日出~日落 白晝、日落~23:59 夜晚
+        val segments = visual.segments!!
+        assertEquals(listOf(false, true, false), segments.map { it.daylight })
+        assertEquals(0f, segments[0].start)
+        assertEquals(ticks[0], segments[0].end, 1e-4f)
+        assertEquals(ticks[1], segments[1].end, 1e-4f)
+        assertEquals(1f, segments[2].end)
+        // 00:00 已在夜晚中段之後（過了下中天附近），日出時夜晚結束
+        assertTrue(segments[0].phaseFrom > 0.3f && segments[0].phaseFrom < 0.7f)
+        assertEquals(1f, segments[0].phaseTo, 1e-4f)
+        // 白晝段是完整的日出→日落
+        assertEquals(0f, segments[1].phaseFrom, 1e-4f)
+        assertEquals(1f, segments[1].phaseTo, 1e-4f)
+        // 日落開始的夜晚，23:59 約在夜晚中段（台北的下中天約 23:56）
+        assertEquals(0f, segments[2].phaseFrom, 1e-4f)
+        assertEquals(segments[2].phaseMid, segments[2].phaseTo, 0.02f)
+
+        // 預設時間軸（日出→日落）不畫日出日落刻度，維持原本的中線與單一配色
         val default = SunBarRenderer.Visual.from(SunState.compute(at(12), taipei, lat, lon))
         assertEquals(null, default.eventTicks)
+        assertEquals(null, default.segments)
     }
 
     @Test

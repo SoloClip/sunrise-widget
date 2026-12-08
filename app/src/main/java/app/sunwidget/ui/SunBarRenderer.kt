@@ -9,6 +9,8 @@ import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import app.sunwidget.sun.SunState
+import java.time.Duration
+import java.time.Instant
 
 /**
  * 畫出日出日落進度條：半透明軌道 + 依時段變色的漸層填滿 + 太陽／月亮標記。
@@ -30,7 +32,26 @@ class SunBarRenderer(private val density: Float) {
          * 不為 null 時改畫這些刻度、不畫中線。
          */
         val eventTicks: List<Float>? = null,
+        /**
+         * 自訂時間軸時，依太陽實際升落切成的白晝／夜晚區段。
+         * 不為 null 時，填滿改成白晝段用白晝配色、夜晚段用夜晚配色。
+         */
+        val segments: List<Segment>? = null,
     ) {
+        /**
+         * 進度條上的一段 [start]~[end]（0~1），整段都是白晝或都是夜晚。
+         * [phaseFrom]／[phaseTo] 是這段在整個白晝（日出→日落）或整個夜晚（日落→日出）裡的位置，
+         * [phaseMid] 是正中／下中天在那整段裡的位置，用來對應漸層顏色。
+         */
+        data class Segment(
+            val start: Float,
+            val end: Float,
+            val daylight: Boolean,
+            val phaseFrom: Float = 0f,
+            val phaseTo: Float = 1f,
+            val phaseMid: Float = 0.5f,
+        )
+
         companion object {
             fun from(state: SunState) = Visual(
                 progress = state.progress.toFloat().coerceIn(0f, 1f),
@@ -38,7 +59,49 @@ class SunBarRenderer(private val density: Float) {
                 tickFraction = state.markerFraction?.toFloat(),
                 sunUp = state.isSunUp,
                 eventTicks = if (state.timeline.isDefault) null else sunEventFractions(state),
+                segments = if (state.timeline.isDefault) null else daySegments(state),
             )
+
+            /** 依日出、日落把進度條切成白晝／夜晚區段。 */
+            fun daySegments(state: SunState): List<Segment> {
+                val start = state.phaseStart
+                val end = state.phaseEnd
+                val total = Duration.between(start, end).toMillis().toDouble()
+                if (total <= 0.0) return listOf(Segment(0f, 1f, state.isSunUp))
+                fun frac(t: Instant) = (Duration.between(start, t).toMillis() / total).toFloat().coerceIn(0f, 1f)
+
+                val days = listOf(state.yesterday, state.today, state.tomorrow)
+                // true = 日出，false = 日落
+                val events = days
+                    .flatMap { listOfNotNull(it.sunrise?.let { t -> t to true }, it.sunset?.let { t -> t to false }) }
+                    .sortedBy { it.first }
+                val inside = events.filter { it.first.isAfter(start) && it.first.isBefore(end) }
+                // 範圍內沒有日出日落時整段同一狀態；「現在」必定在範圍內，用目前太陽是否在天上即可
+                var daylight = inside.firstOrNull()?.let { !it.second } ?: state.isSunUp
+                val bounds = listOf(start) + inside.map { it.first } + listOf(end)
+
+                return bounds.zipWithNext { segStart, segEnd ->
+                    // 這段所屬的整個白晝（日出→日落）或夜晚（日落→日出）
+                    val periodStart = events.lastOrNull { it.second == daylight && !it.first.isAfter(segStart) }?.first
+                    val periodEnd = events.firstOrNull { it.second != daylight && !it.first.isBefore(segEnd) }?.first
+                    val segment = if (periodStart != null && periodEnd != null && periodEnd.isAfter(periodStart)) {
+                        val len = Duration.between(periodStart, periodEnd).toMillis().toDouble()
+                        fun pos(t: Instant) = (Duration.between(periodStart, t).toMillis() / len).toFloat()
+                        val transit = days
+                            .map { if (daylight) it.solarNoon else it.solarNoon.plus(Duration.ofHours(12)) }
+                            .firstOrNull { it.isAfter(periodStart) && it.isBefore(periodEnd) }
+                        Segment(
+                            start = frac(segStart), end = frac(segEnd), daylight = daylight,
+                            phaseFrom = pos(segStart), phaseTo = pos(segEnd),
+                            phaseMid = transit?.let { pos(it) } ?: 0.5f,
+                        )
+                    } else {
+                        Segment(frac(segStart), frac(segEnd), daylight)
+                    }
+                    daylight = !daylight
+                    segment
+                }
+            }
 
             /** 進度條範圍內的日出、日落時刻，換算成 0~1 的位置。 */
             fun sunEventFractions(state: SunState): List<Float> {
@@ -93,12 +156,19 @@ class SunBarRenderer(private val density: Float) {
         // 填滿：漸層橫跨整條軌道，顏色代表一天中的時段（清晨橘 → 正午金 → 黃昏珊瑚）
         val progress = visual.progress.coerceIn(0f, 1f)
         val markerX = startX + (endX - startX) * progress
-        val mid = (visual.tickFraction ?: 0.5f).coerceIn(0.05f, 0.95f)
-        val colors = if (visual.daylight) DAY_COLORS else NIGHT_COLORS
-        fillPaint.shader = LinearGradient(
-            track.left, 0f, track.right, 0f,
-            colors, floatArrayOf(0f, mid, 1f), Shader.TileMode.CLAMP,
-        )
+        val segments = visual.segments
+        fillPaint.shader = if (!segments.isNullOrEmpty()) {
+            // 自訂時間軸：白晝段用白晝配色、夜晚段用夜晚配色，在日出日落處直接換色
+            val (colors, positions) = segmentStops(segments)
+            LinearGradient(startX, 0f, endX, 0f, colors, positions, Shader.TileMode.CLAMP)
+        } else {
+            val mid = (visual.tickFraction ?: 0.5f).coerceIn(0.05f, 0.95f)
+            val colors = if (visual.daylight) DAY_COLORS else NIGHT_COLORS
+            LinearGradient(
+                track.left, 0f, track.right, 0f,
+                colors, floatArrayOf(0f, mid, 1f), Shader.TileMode.CLAMP,
+            )
+        }
         trackPath.reset()
         trackPath.addRoundRect(track, radius, radius, Path.Direction.CW)
         canvas.save()
@@ -126,6 +196,26 @@ class SunBarRenderer(private val density: Float) {
         }
 
         if (visual.sunUp) drawSun(canvas, markerX, cy, markerR, glowR) else drawMoon(canvas, markerX, cy, markerR, glowR)
+    }
+
+    private fun segmentStops(segments: List<Visual.Segment>): Pair<IntArray, FloatArray> {
+        val colors = ArrayList<Int>()
+        val positions = ArrayList<Float>()
+        fun add(pos: Float, color: Int) {
+            colors += color
+            positions += pos.coerceIn(positions.lastOrNull() ?: 0f, 1f)
+        }
+        for (seg in segments) {
+            val palette = if (seg.daylight) DAY_COLORS else NIGHT_COLORS
+            val mid = seg.phaseMid.coerceIn(0.05f, 0.95f)
+            add(seg.start, paletteColor(palette, mid, seg.phaseFrom))
+            val span = seg.phaseTo - seg.phaseFrom
+            if (span > 0f && mid > seg.phaseFrom && mid < seg.phaseTo) {
+                add(seg.start + (seg.end - seg.start) * (mid - seg.phaseFrom) / span, palette[1])
+            }
+            add(seg.end, paletteColor(palette, mid, seg.phaseTo))
+        }
+        return colors.toIntArray() to positions.toFloatArray()
     }
 
     private fun drawSun(canvas: Canvas, x: Float, y: Float, r: Float, glowR: Float) {
@@ -178,6 +268,22 @@ class SunBarRenderer(private val density: Float) {
         private const val MAX_BITMAP_WIDTH = 2000
         /** 太貼近兩端的日出日落不畫，避免和進度條頭尾重疊。 */
         private const val EDGE_MARGIN = 0.005f
+
+        /** 三色漸層（位置 0、[mid]、1）在 [t] 處的顏色。 */
+        private fun paletteColor(palette: IntArray, mid: Float, t: Float): Int {
+            val x = t.coerceIn(0f, 1f)
+            return if (x <= mid) lerpColor(palette[0], palette[1], x / mid)
+            else lerpColor(palette[1], palette[2], (x - mid) / (1f - mid))
+        }
+
+        private fun lerpColor(a: Int, b: Int, t: Float): Int {
+            fun ch(shift: Int): Int {
+                val ca = (a ushr shift) and 0xFF
+                val cb = (b ushr shift) and 0xFF
+                return (ca + (cb - ca) * t).toInt().coerceIn(0, 255) shl shift
+            }
+            return ch(24) or ch(16) or ch(8) or ch(0)
+        }
 
         private val DAY_COLORS = intArrayOf(
             0xFFFF9A5A.toInt(), // 清晨
