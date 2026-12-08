@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+：讓小工具內容裁切成系統圓角 -->
+    <style name="WidgetRoot">
+        <item name="android:clipToOutline">true</item>
+    </style>
+</resources>

@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">日出日落</string>
+    <string name="widget_name">日出日落進度</string>
+    <string name="widget_description">以進度條顯示白晝或夜晚已經過的比例，並即時倒數到日落或日出</string>
+
+    <string name="phase_day">白晝</string>
+    <string name="phase_night">夜晚</string>
+    <string name="phase_polar_day">極晝</string>
+    <string name="phase_polar_night">極夜</string>
+
+    <string name="label_sunrise">日出</string>
+    <string name="label_sunset">日落</string>
+    <!-- %1$s：目標端點，例如「日落」「民用暮光」 -->
+    <string name="countdown_to">距%1$s</string>
+    <!-- %1$s：參考點，%2$s：+ 或 −，%3$d：分鐘 -->
+    <string name="edge_with_offset">%1$s%2$s%3$d分</string>
+
+    <string name="anchor_civil_dawn">民用曙光</string>
+    <string name="anchor_civil_dusk">民用暮光</string>
+    <string name="anchor_nautical_dawn">航海曙光</string>
+    <string name="anchor_nautical_dusk">航海暮光</string>
+    <string name="anchor_astro_dawn">天文曙光</string>
+    <string name="anchor_astro_dusk">天文暮光</string>
+    <string name="anchor_fixed_start">開始</string>
+    <string name="anchor_fixed_end">結束</string>
+    <string name="anchor_fixed_option">固定時刻</string>
+
+    <string name="section_timeline">時間軸頭尾</string>
+    <string name="timeline_hint">設定白晝進度條從何時開始、到何時結束；夜晚則從結束走到下一次開始。偏移以分鐘計，可為負數（例如 −30 代表提前 30 分鐘）。</string>
+    <string name="timeline_start">開始</string>
+    <string name="timeline_end">結束</string>
+    <string name="hint_offset">偏移（分鐘）</string>
+    <string name="button_timeline_apply">套用</string>
+    <string name="button_timeline_reset">恢復日出→日落</string>
+    <string name="toast_timeline_applied">已套用時間軸設定</string>
+    <string name="toast_timeline_reset">已恢復為日出→日落</string>
+    <string name="toast_invalid_offset">偏移需為 −720～720 之間的整數分鐘</string>
+    <string name="toast_same_fixed_time">開始與結束不能是同一個時刻</string>
+    <!-- %1$s：距日落／距日出，%2$s：倒數時間 -->
+    <string name="countdown_long">%1$s %2$s</string>
+    <string name="polar_day_status">太陽今天不會落下</string>
+    <string name="polar_night_status">太陽今天不會升起</string>
+
+    <string name="percent_format">%1$d%%</string>
+    <string name="bar_label">%1$s %2$s</string>
+    <string name="bar_polar_start">00:00</string>
+    <string name="bar_polar_end">24:00</string>
+    <!-- %1$s：階段名稱，%2$d：百分比 -->
+    <string name="bar_content_description">%1$s進度 %2$d%%</string>
+    <string name="day_length_format">日長 %1$s</string>
+    <string name="no_value">—</string>
+
+    <string name="duration_hm">%1$d 小時 %2$d 分</string>
+    <string name="duration_m">%1$d 分鐘</string>
+    <string name="duration_ms">%1$d 分 %2$d 秒</string>
+    <string name="duration_s">%1$d 秒</string>
+    <string name="day_length_longer">長 %1$s</string>
+    <string name="day_length_shorter">短 %1$s</string>
+    <string name="day_length_same">相同</string>
+
+    <string name="section_today">今天</string>
+    <string name="row_sunrise">日出</string>
+    <string name="row_sunset">日落</string>
+    <string name="row_noon">太陽正中</string>
+    <string name="row_day_length">日照長度</string>
+    <string name="row_vs_yesterday">比昨天</string>
+    <string name="row_civil_dawn">民用曙光</string>
+    <string name="row_civil_dusk">民用暮光</string>
+    <string name="row_elevation">目前太陽高度角</string>
+    <string name="row_tomorrow_sunrise">明天日出</string>
+
+    <string name="section_location">位置</string>
+    <string name="default_location_name">台北（預設）</string>
+    <string name="unnamed_location">目前位置</string>
+    <!-- %1$s：地名，%2$s：座標，%3$s：來源 -->
+    <string name="location_detail">%1$s\n%2$s · %3$s</string>
+    <string name="mode_default">尚未設定</string>
+    <string name="mode_auto">自動定位</string>
+    <string name="mode_manual">手動輸入</string>
+    <string name="button_use_location">使用目前位置</string>
+    <string name="button_locating">定位中…</string>
+    <string name="manual_hint">或手動輸入座標（十進位度數，南緯、西經為負）</string>
+    <string name="hint_latitude">緯度</string>
+    <string name="hint_longitude">經度</string>
+    <string name="button_save_manual">儲存座標</string>
+
+    <string name="button_add_widget">加入主畫面小工具</string>
+    <string name="add_widget_hint">在主畫面長按空白處 → 小工具 → 找到「日出日落進度」，就能把進度條放到主畫面。</string>
+    <string name="footer_note">小工具的倒數每秒跳動；進度條約每 5 分鐘更新一次，並在日出、日落時立即切換。時間依手機時區顯示。</string>
+
+    <string name="toast_permission_denied">未取得定位權限，可改用手動輸入座標</string>
+    <string name="toast_location_disabled">請先在系統設定開啟定位服務</string>
+    <string name="toast_location_failed">無法取得位置，請稍後再試或手動輸入座標</string>
+    <string name="toast_location_updated">已更新為目前位置</string>
+    <string name="toast_location_saved">已儲存座標</string>
+    <string name="toast_invalid_coordinates">座標格式不正確：緯度需介於 −90～90，經度需介於 −180～180</string>
+
+    <string name="preview_sunrise">06:21</string>
+    <string name="preview_sunset">17:12</string>
+    <string name="preview_status">62% · 距日落 3:05:12</string>
+</resources>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 小工具預覽用的靜態進度條（約 60%） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="200dp"
+    android:height="12dp"
+    android:viewportWidth="300"
+    android:viewportHeight="18">
+    <path
+        android:fillColor="#33FFFFFF"
+        android:pathData="M12.6,5.4H287.4A3.6,3.6 0,0 1,287.4 12.6H12.6A3.6,3.6 0,0 1,12.6 5.4Z" />
+    <path android:pathData="M12.6,5.4H178V12.6H12.6A3.6,3.6 0,0 1,12.6 5.4Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="290"
+                android:endY="0"
+                android:startX="9"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#FFFF9A5A" android:offset="0" />
+                <item android:color="#FFFFD86B" android:offset="0.5" />
+                <item android:color="#FFFF7A59" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#66FFE38A"
+        android:pathData="M169,9a9,9 0,1 0,18 0a9,9 0,1 0,-18 0" />
+    <path
+        android:fillColor="#FFFFD34D"
+        android:pathData="M172.4,9a5.6,5.6 0,1 0,11.2 0a5.6,5.6 0,1 0,-11.2 0" />
+</vector>

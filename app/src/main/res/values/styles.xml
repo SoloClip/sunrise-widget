@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorPrimary">#FF16204A</item>
+        <item name="android:colorPrimaryDark">#FF0B1026</item>
+        <item name="android:colorAccent">#FFFFD86B</item>
+        <item name="android:windowBackground">#FF0B1026</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+
+    <!-- 小工具 -->
+    <style name="WidgetRoot" />
+
+    <style name="WidgetText">
+        <item name="android:textColor">#FFFFFFFF</item>
+        <item name="android:shadowColor">#55000000</item>
+        <item name="android:shadowDy">1</item>
+        <item name="android:shadowRadius">2</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+
+    <style name="WidgetText.Small">
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="WidgetText.Body">
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">#E6FFFFFF</item>
+        <item name="android:layout_marginTop">2dp</item>
+    </style>
+
+    <style name="WidgetText.Title">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="WidgetText.Caption">
+        <item name="android:textSize">11sp</item>
+        <item name="android:textColor">#B3FFFFFF</item>
+    </style>
+
+    <!-- App 畫面 -->
+    <style name="ScreenText">
+        <item name="android:textColor">#FFFFFFFF</item>
+    </style>
+
+    <style name="ScreenText.Muted">
+        <item name="android:textColor">#B3FFFFFF</item>
+        <item name="android:textSize">14sp</item>
+    </style>
+
+    <style name="ScreenText.Section">
+        <item name="android:textColor">#FFFFD86B</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:layout_marginBottom">8dp</item>
+    </style>
+
+    <style name="PillButton" parent="android:Widget.Material.Button.Borderless">
+        <item name="android:background">@drawable/button_bg</item>
+        <item name="android:textColor">#FFFFFFFF</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">15sp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">20dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="CoordinateInput">
+        <item name="android:background">@drawable/edit_bg</item>
+        <item name="android:textColor">#FFFFFFFF</item>
+        <item name="android:textColorHint">#80FFFFFF</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:inputType">numberDecimal|numberSigned</item>
+        <item name="android:importantForAutofill">no</item>
+        <item name="android:singleLine">true</item>
+    </style>
+</resources>

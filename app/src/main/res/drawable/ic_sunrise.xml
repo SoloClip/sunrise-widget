@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 日出：地平線上的半個太陽 + 向上箭頭 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFD86B"
+        android:pathData="M6,17A6,6 0,0 1,18 17Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M2,18.5h20v2H2z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,2L16,6H13V9.5H11V6H8Z" />
+</vector>

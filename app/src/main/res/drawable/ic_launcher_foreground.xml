@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 圖示：太陽沿著進度條前進，上方一道太陽軌跡弧線（內容保持在中央 66dp 安全範圍內） -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 太陽軌跡 -->
+    <path
+        android:pathData="M30,56 Q54,22 78,56"
+        android:strokeWidth="2.5"
+        android:strokeColor="#80FFFFFF"
+        android:strokeLineCap="round" />
+    <!-- 進度條軌道 -->
+    <path
+        android:fillColor="#40FFFFFF"
+        android:pathData="M31,60h46a4,4 0,0 1,0 8h-46a4,4 0,0 1,0 -8z" />
+    <!-- 已走過的部分 -->
+    <path
+        android:fillColor="#FFFFB347"
+        android:pathData="M31,60h29v8h-29a4,4 0,0 1,0 -8z" />
+    <!-- 太陽光暈 -->
+    <path
+        android:fillColor="#55FFE38A"
+        android:pathData="M48,64a12,12 0,1 0,24 0a12,12 0,1 0,-24 0" />
+    <!-- 太陽 -->
+    <path
+        android:fillColor="#FFFFD34D"
+        android:pathData="M52,64a8,8 0,1 0,16 0a8,8 0,1 0,-16 0" />
+</vector>
