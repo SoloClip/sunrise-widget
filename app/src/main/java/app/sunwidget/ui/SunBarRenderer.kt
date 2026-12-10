@@ -140,8 +140,8 @@ class SunBarRenderer(private val density: Float) {
         if (h <= 0f || bounds.width() <= h) return
 
         val glowR = h / 2f
-        val markerR = h * 0.31f
-        val trackH = h * 0.40f
+        val markerR = h * 0.35f
+        val trackH = h * 0.50f
         val cy = bounds.centerY()
 
         // 標記中心的可移動範圍：左右各留一個光暈半徑，確保標記不會被裁掉

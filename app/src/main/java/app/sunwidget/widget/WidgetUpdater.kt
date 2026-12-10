@@ -18,6 +18,7 @@ import app.sunwidget.R
 import app.sunwidget.data.LocationStore
 import app.sunwidget.data.SavedLocation
 import app.sunwidget.data.TimelineStore
+import app.sunwidget.data.WidgetStyleStore
 import app.sunwidget.sun.SunPhase
 import app.sunwidget.sun.SunState
 import app.sunwidget.ui.Formats
@@ -74,23 +75,30 @@ object WidgetUpdater {
         val sun = SunState.compute(now, zone, location.latitude, location.longitude)
         val bar = if (timeline.isDefault) sun else SunState.compute(now, zone, location.latitude, location.longitude, timeline)
         val states = Pair(sun, bar)
+        val bgAlpha = (WidgetStyleStore(context).backgroundOpacity * 255 / 100f).roundToInt()
         for (id in ids) {
-            val views = buildViews(context, manager.getAppWidgetOptions(id), states, location)
+            val views = buildViews(context, manager.getAppWidgetOptions(id), states, location, bgAlpha)
             manager.updateAppWidget(id, views)
         }
         scheduleRefresh(context, minOf(sun.phaseEnd, bar.phaseEnd))
     }
 
-    private fun buildViews(context: Context, options: Bundle?, state: Pair<SunState, SunState>, location: SavedLocation): RemoteViews {
+    private fun buildViews(
+        context: Context,
+        options: Bundle?,
+        state: Pair<SunState, SunState>,
+        location: SavedLocation,
+        bgAlpha: Int,
+    ): RemoteViews {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val sizes = reportedSizes(options)
             if (sizes.isNotEmpty()) {
                 // Android 12+：為每個實際尺寸（直向／橫向）各準備一份畫面，系統自動挑選
-                return RemoteViews(sizes.associateWith { viewsForSize(context, state, location, it.width, it.height) })
+                return RemoteViews(sizes.associateWith { viewsForSize(context, state, location, bgAlpha, it.width, it.height) })
             }
         }
         val (width, height) = legacySize(context, options)
-        return viewsForSize(context, state, location, width, height)
+        return viewsForSize(context, state, location, bgAlpha, width, height)
     }
 
     private fun reportedSizes(options: Bundle?): List<SizeF> {
@@ -123,6 +131,7 @@ object WidgetUpdater {
         context: Context,
         states: Pair<SunState, SunState>,
         location: SavedLocation,
+        bgAlpha: Int,
         widthDp: Float,
         heightDp: Float,
     ): RemoteViews {
@@ -132,12 +141,12 @@ object WidgetUpdater {
         val views = RemoteViews(context.packageName, if (large) R.layout.widget_sun_large else R.layout.widget_sun)
         val zone = ZoneId.systemDefault()
 
-        // 背景：依太陽實際位置，白天藍天、夜晚深藍
-        views.setInt(
-            R.id.widget_root,
-            "setBackgroundResource",
+        // 背景：依太陽實際位置，白天藍天、夜晚深藍；透明度可在 App 內調整
+        views.setImageViewResource(
+            R.id.widget_bg,
             if (state.isSunUp) R.drawable.widget_bg_day else R.drawable.widget_bg_night,
         )
+        views.setInt(R.id.widget_bg, "setImageAlpha", bgAlpha)
 
         // 進度條 Bitmap：寬度 = 小工具寬度 − 左右內距
         val density = res.displayMetrics.density
@@ -148,23 +157,25 @@ object WidgetUpdater {
         )
         val bitmap = SunBarRenderer(density).renderBitmap(barWidthPx, barHeightPx, SunBarRenderer.Visual.from(bar))
         views.setImageViewBitmap(R.id.bar, bitmap)
-        val percent = Formats.percent(bar)
+        // 百分比：目前白晝（日出→日落）或夜晚（日落→日出）已經過的比例，不受自訂時間軸影響
+        val percent = Formats.percent(state)
         val phaseName = Formats.phaseName(context, state)
         views.setContentDescription(R.id.bar, context.getString(R.string.bar_content_description, phaseName, percent))
 
-        // 起訖時間：白晝是 日出→日落；夜晚是 日落→日出
-        val startIsSunrise = state.phase != SunPhase.NIGHT
-        val startTime = Formats.time(context, if (state.isPolar) state.today.sunrise else state.phaseStart, zone)
-        val endTime = Formats.time(context, if (state.isPolar) state.today.sunset else state.phaseEnd, zone)
-        views.setImageViewResource(R.id.start_icon, if (startIsSunrise) R.drawable.ic_sunrise else R.drawable.ic_sunset)
-        views.setImageViewResource(R.id.end_icon, if (startIsSunrise) R.drawable.ic_sunset else R.drawable.ic_sunrise)
+        // 日出固定在左邊、日落固定在右邊。
+        // 白晝顯示這次的日出與日落；夜晚顯示剛過的日落與下一次日出（與倒數一致）
+        val (sunriseAt, sunsetAt) = when {
+            state.isPolar -> state.today.sunrise to state.today.sunset
+            state.phase == SunPhase.NIGHT -> state.phaseEnd to state.phaseStart
+            else -> state.phaseStart to state.phaseEnd
+        }
+        val startTime = Formats.time(context, sunriseAt, zone)
+        val endTime = Formats.time(context, sunsetAt, zone)
+        views.setImageViewResource(R.id.start_icon, R.drawable.ic_sunrise)
+        views.setImageViewResource(R.id.end_icon, R.drawable.ic_sunset)
         if (large) {
-            val sunrise = context.getString(R.string.label_sunrise)
-            val sunset = context.getString(R.string.label_sunset)
-            val startLabel = if (startIsSunrise) sunrise else sunset
-            val endLabel = if (startIsSunrise) sunset else sunrise
-            views.setTextViewText(R.id.start_time, "$startLabel $startTime")
-            views.setTextViewText(R.id.end_time, "$endLabel $endTime")
+            views.setTextViewText(R.id.start_time, "${context.getString(R.string.label_sunrise)} $startTime")
+            views.setTextViewText(R.id.end_time, "${context.getString(R.string.label_sunset)} $endTime")
             views.setTextViewText(R.id.phase_title, phaseName)
             views.setTextViewText(R.id.percent, context.getString(R.string.percent_format, percent))
             val dayLength = context.getString(R.string.day_length_format, Formats.hoursMinutes(context, state.today.dayLength))

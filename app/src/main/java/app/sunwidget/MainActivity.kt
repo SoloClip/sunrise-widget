@@ -18,6 +18,7 @@ import android.view.WindowInsets
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import app.sunwidget.data.LocationHelper
@@ -25,6 +26,7 @@ import app.sunwidget.data.LocationMode
 import app.sunwidget.data.LocationStore
 import app.sunwidget.data.SavedLocation
 import app.sunwidget.data.TimelineStore
+import app.sunwidget.data.WidgetStyleStore
 import app.sunwidget.sun.TimelineAnchor
 import app.sunwidget.sun.TimelineEdge
 import app.sunwidget.sun.TimelineSettings
@@ -114,6 +116,7 @@ class MainActivity : Activity() {
         }
 
         setupTimelineEditor(savedInstanceState)
+        setupWidgetStyle()
 
         if (savedInstanceState == null) {
             fillManualInputs(store.load())
@@ -128,6 +131,44 @@ class MainActivity : Activity() {
         outState.putString(STATE_END_ANCHOR, draftTimeline.end.anchor.name)
         outState.putInt(STATE_END_FIXED, draftTimeline.end.fixedMinuteOfDay)
     }
+
+    // region 小工具外觀
+
+    private fun setupWidgetStyle() {
+        val styleStore = WidgetStyleStore(this)
+        val seek = findViewById<SeekBar>(R.id.seek_bg_opacity)
+        val value = findViewById<TextView>(R.id.bg_opacity_value)
+        fun show(opacity: Int) {
+            value.text = getString(R.string.percent_format, opacity)
+        }
+        seek.progress = styleStore.backgroundOpacity
+        show(seek.progress)
+        seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
+                show(progress)
+                // 拖曳中不每一格都重畫小工具，放開時再套用；鍵盤／無障礙調整則立即套用
+                if (fromUser && !dragging) applyOpacity(progress)
+            }
+
+            private var dragging = false
+
+            override fun onStartTrackingTouch(seekBar: SeekBar) {
+                dragging = true
+            }
+
+            override fun onStopTrackingTouch(seekBar: SeekBar) {
+                dragging = false
+                applyOpacity(seekBar.progress)
+            }
+
+            private fun applyOpacity(opacity: Int) {
+                styleStore.backgroundOpacity = opacity
+                WidgetUpdater.updateAll(this@MainActivity)
+            }
+        })
+    }
+
+    // endregion
 
     // region 時間軸頭尾
 
@@ -407,7 +448,8 @@ class MainActivity : Activity() {
         // 太陽本身的狀態（日出→日落）決定標題、倒數與背景；自訂時間軸只影響進度條
         val state = SunState.compute(now, zone, location.latitude, location.longitude)
         val bar = if (timeline.isDefault) state else SunState.compute(now, zone, location.latitude, location.longitude, timeline)
-        val percent = Formats.percent(bar)
+        // 百分比是目前白晝或夜晚已經過的比例，不受自訂時間軸影響
+        val percent = Formats.percent(state)
         val phaseName = Formats.phaseName(this, state)
 
         placeText.text = placeName(location)

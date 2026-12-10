@@ -275,6 +275,63 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- 小工具外觀 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/card_bg"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                style="@style/ScreenText.Section"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/section_widget_style" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    style="@style/ScreenText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:labelFor="@+id/seek_bg_opacity"
+                    android:text="@string/label_bg_opacity"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:id="@+id/bg_opacity_value"
+                    style="@style/ScreenText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <SeekBar
+                android:id="@+id/seek_bg_opacity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:max="100"
+                android:progressTint="#FFFFD86B"
+                android:thumbTint="#FFFFD86B" />
+
+            <TextView
+                style="@style/ScreenText.Muted"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/bg_opacity_hint"
+                android:textSize="13sp" />
+        </LinearLayout>
+
         <!-- 位置設定 -->
         <LinearLayout
             android:layout_width="match_parent"

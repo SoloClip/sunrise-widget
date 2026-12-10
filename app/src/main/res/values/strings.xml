@@ -26,6 +26,9 @@
     <string name="anchor_fixed_end">結束</string>
     <string name="anchor_fixed_option">固定時刻</string>
 
+    <string name="section_widget_style">小工具外觀</string>
+    <string name="label_bg_opacity">背景不透明度</string>
+    <string name="bg_opacity_hint">調低可讓桌布透出來；0% 為完全透明，只留下文字與進度條。</string>
     <string name="section_timeline">時間軸頭尾</string>
     <string name="timeline_hint">設定進度條從何時開始、到何時結束；結束後會從結束走到下一次開始。可直接點下方預設，或把開始／結束選成「固定時刻」自訂時間（例如 00:00 → 23:59）。偏移以分鐘計，可為負數（−30 代表提前 30 分鐘）。這裡只改變進度條的頭尾；標題、倒數、日出日落時間與日夜樣式仍依實際太陽顯示。</string>
     <string name="timeline_start">開始</string>
